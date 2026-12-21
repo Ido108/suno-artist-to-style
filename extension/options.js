@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     return 'unknown';
   }
 
-  const stored = await chrome.storage.local.get(['apiUrl', 'llmProvider', 'apiKey_google', 'apiKey_anthropic', 'apiKey_openai']);
+  const stored = await chrome.storage.local.get(['apiUrl', 'llmProvider', 'thinkingLevel', 'maxOutputTokens', 'apiKey_google', 'apiKey_anthropic', 'apiKey_openai']);
 
   if (stored.apiUrl) {
     apiUrlInput.value = stored.apiUrl;
@@ -25,7 +25,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     llmProviderSelect.value = stored.llmProvider;
   }
 
+  const level = document.getElementById('heliumLevel');
+  const tokens = document.getElementById('heliumTokens');
+  level.value = stored.thinkingLevel || 'high';
+  tokens.value = stored.maxOutputTokens || 8192;
+
   function loadApiKeyForProvider() {
+    document.getElementById('heliumOptions').hidden = llmProviderSelect.value !== 'gemini-helium';
     const provider = getProviderName(llmProviderSelect.value);
     const savedKey = stored[`apiKey_${provider}`];
 
@@ -88,6 +94,8 @@ document.addEventListener('DOMContentLoaded', async function() {
       await chrome.storage.local.set({
         apiUrl: apiUrl,
         llmProvider: llmProvider,
+        thinkingLevel: level.value,
+        maxOutputTokens: Number(tokens.value) || 8192,
         [`apiKey_${provider}`]: apiKey,
         artistsCache: {
           data: data,

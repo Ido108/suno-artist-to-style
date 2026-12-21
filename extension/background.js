@@ -12,7 +12,7 @@ function normalizeForComparison(str) {
 }
 
 // Helper function to call LLM API
-async function callLLMAPI(provider, apiKey, artistName, apiUrl) {
+async function callLLMAPI(provider, apiKey, artistName, apiUrl, options) {
   try {
     const response = await fetch(`${apiUrl}/api/generate-style`, {
       method: 'POST',
@@ -21,6 +21,8 @@ async function callLLMAPI(provider, apiKey, artistName, apiUrl) {
         artistName,
         password: '', // No password needed for generation only
         llmProvider: provider,
+        thinkingLevel: options.thinkingLevel,
+        maxOutputTokens: options.maxOutputTokens,
         apiKey: apiKey
       })
     });
@@ -83,7 +85,7 @@ async function handleGeneratePrompt(data) {
     // Generate for each potential artist
     for (const artistName of potentialArtists) {
       try {
-        const generatedStyle = await callLLMAPI(llmProvider, apiKey, artistName, apiUrl);
+        const generatedStyle = await callLLMAPI(llmProvider, apiKey, artistName, apiUrl, data);
 
         if (generatedStyle) {
           // Replace in prompt using fuzzy matching (handles missing accents/apostrophes)

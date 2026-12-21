@@ -1086,6 +1086,16 @@
                             </select>
                         </div>
 
+                        <div class="form-group-sidebar" id="heliumOptions" hidden>
+                            <label for="heliumLevel">Thinking level</label>
+                            <select id="heliumLevel">
+                                <option>minimal</option><option>low</option><option>medium</option>
+                                <option selected>high</option><option>xhigh</option>
+                            </select>
+                            <label for="heliumTokens">Max output tokens</label>
+                            <input id="heliumTokens" type="number" min="1" max="65536" value="8192">
+                        </div>
+
                         <div class="form-group-sidebar">
                             <label for="apiKey">API Key:</label>
                             <input type="password" id="apiKey" placeholder="הדבק את ה-API key שלך כאן" onchange="updateAdminApiIndicator()">
@@ -1388,6 +1398,7 @@
         // Model options grouped by provider
         const modelsByProvider = {
             google: [
+                { value: 'gemini-helium', label: 'Gemini Helium' },
                 { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
                 { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash (מומלץ)', selected: true },
                 { value: 'gemini-1.5-pro', label: 'Gemini 1.5 Pro' },
@@ -1464,7 +1475,19 @@
             }
         }
 
+        function heliumOptions() {
+            return {
+                thinkingLevel: document.getElementById('heliumLevel').value,
+                maxOutputTokens: Number(document.getElementById('heliumTokens').value) || 8192
+            };
+        }
+
         async function initializeApiSettings() {
+            const level = document.getElementById('heliumLevel');
+            const tokens = document.getElementById('heliumTokens');
+            level.value = localStorage.getItem('heliumLevel') || 'high';
+            tokens.value = localStorage.getItem('heliumTokens') || 8192;
+            for (const field of [level, tokens]) field.onchange = () => localStorage.setItem(field.id, field.value);
             // Load saved provider from localStorage
             const savedProvider = localStorage.getItem('aiProvider') || 'google';
             const savedModel = localStorage.getItem('llmProvider');
@@ -1495,6 +1518,7 @@
             const hasKey = !!(savedKey || currentKey);
 
             const llmProviderSelect = document.getElementById('llmProvider');
+            document.getElementById('heliumOptions').hidden = llmProviderSelect.value !== 'gemini-helium';
             const indicator = document.getElementById('adminApiIndicator');
 
             // Check if options are populated
@@ -2073,6 +2097,7 @@
                         artistName: name,
                         password: sessionPassword,
                         llmProvider: model,
+                        ...heliumOptions(),
                         apiKey: apiKey,
                         type: type
                     })
@@ -2241,6 +2266,7 @@
                                 artistName,
                                 password: sessionPassword,
                                 llmProvider,
+                                ...heliumOptions(),
                                 apiKey: apiKey,
                                 type: entryType
                             })
@@ -2392,6 +2418,7 @@
                                 artistName,
                                 password: sessionPassword,
                                 llmProvider,
+                                ...heliumOptions(),
                                 apiKey: apiKey,
                                 type: entryType
                             })
@@ -2493,6 +2520,7 @@
                                 artistName,
                                 password: sessionPassword,
                                 llmProvider,
+                                ...heliumOptions(),
                                 apiKey: apiKey,
                                 type: entryType
                             })

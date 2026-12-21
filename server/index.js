@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const axios = require('axios');
+const { generationConfig, answerText } = require('./gemini');
 const path = require('path');
 const fs = require('fs').promises;
 const fsSync = require('fs');
@@ -229,8 +230,8 @@ function findArtistKey(targetName, data) {
 }
 
 // Function to call the Gemini API
-async function callGeminiAPI(model, apiKey, prompt, temperature = 0.7, maxTokens = 500) {
-  const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+async function callGeminiAPI(model, apiKey, prompt, temperature = 0.7, maxTokens = 500, options) {
+  const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const geminiPayload = {
     contents: [
@@ -241,10 +242,7 @@ async function callGeminiAPI(model, apiKey, prompt, temperature = 0.7, maxTokens
         ]
       }
     ],
-    generationConfig: {
-      temperature: temperature,
-      maxOutputTokens: maxTokens
-    }
+    generationConfig: generationConfig(model, temperature, maxTokens, options)
   };
 
   console.log(`--- Sending Prompt to Gemini (${model}) ---`);
@@ -254,12 +252,13 @@ async function callGeminiAPI(model, apiKey, prompt, temperature = 0.7, maxTokens
     geminiPayload,
     {
       headers: {
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json'
       }
     }
   );
 
-  return response.data.candidates?.[0]?.content?.parts?.[0]?.text || "Error: No content generated.";
+  return answerText(response.data) || "Error: No content generated.";
 }
 
 // Function to call the Claude API
@@ -360,9 +359,9 @@ async function callGrokAPI(model, apiKey, prompt, temperature = 0.7, maxTokens =
 }
 
 // Function to call the appropriate LLM API based on the provider
-async function callLLMAPI(provider, apiKey, prompt, temperature = 0.7, maxTokens = 500) {
+async function callLLMAPI(provider, apiKey, prompt, temperature = 0.7, maxTokens = 500, options) {
   if (provider.startsWith('gemini')) {
-    return await callGeminiAPI(provider, apiKey, prompt, temperature, maxTokens);
+    return await callGeminiAPI(provider, apiKey, prompt, temperature, maxTokens, options);
   } else if (provider.startsWith('claude')) {
     return await callClaudeAPI(provider, apiKey, prompt, temperature, maxTokens);
   } else if (provider.startsWith('gpt') || provider.startsWith('o')) {
@@ -992,7 +991,7 @@ app.post('/api/generate', async (req, res) => {
     console.log(`[Generate] Processing request with ${provider} (API key provided by user)`);
 
     // SECURITY: API key is used here but NEVER logged or saved
-    const result = await callLLMAPI(provider, apiKey, prompt, 0.7, 500);
+    const result = await callLLMAPI(provider, apiKey, prompt, 0.7, 500, req.body);
 
     res.json({
       success: true,
@@ -1077,7 +1076,7 @@ app.post('/api/generate-style', async (req, res) => {
     let generatedStyle = '';
 
     try {
-      generatedStyle = await callLLMAPI(llmProvider, apiKey, systemPrompt, 0.7, 500);
+      generatedStyle = await callLLMAPI(llmProvider, apiKey, systemPrompt, 0.7, 500, req.body);
 
       // Clean up the generated style (remove quotes, extra whitespace)
       generatedStyle = generatedStyle.replace(/^["']|["']$/g, '').trim();

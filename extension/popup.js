@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     return 'unknown';
   }
 
-  const stored = await chrome.storage.local.get(['apiUrl', 'artistsCache', 'llmProvider', 'apiKey_google', 'apiKey_anthropic', 'apiKey_openai', 'sunoMateEnabled']);
+  const stored = await chrome.storage.local.get(['apiUrl', 'artistsCache', 'llmProvider', 'thinkingLevel', 'maxOutputTokens', 'apiKey_google', 'apiKey_anthropic', 'apiKey_openai', 'sunoMateEnabled']);
   const apiUrl = stored.apiUrl || 'https://suno.up.railway.app';
 
   // Load enabled setting
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const currentKey = apiKeyInput.value.trim();
     const hasKey = !!(savedKey || currentKey);
 
-    const modelName = llmProviderSelect.options[llmProviderSelect.selectedIndex].text.split(' - ')[1] || 'Unknown';
+    const modelName = llmProviderSelect.selectedOptions[0]?.text || 'Unknown';
     const indicator = document.getElementById('apiIndicator');
 
     if (hasKey) {
@@ -61,7 +61,13 @@ document.addEventListener('DOMContentLoaded', async function() {
   }
 
   // Load API key for current provider
+  const level = document.getElementById('heliumLevel');
+  const tokens = document.getElementById('heliumTokens');
+  level.value = stored.thinkingLevel || 'high';
+  tokens.value = stored.maxOutputTokens || 8192;
+
   function loadApiKeyForProvider() {
+    document.getElementById('heliumOptions').hidden = llmProviderSelect.value !== 'gemini-helium';
     const provider = getProviderName(llmProviderSelect.value);
     const savedKey = stored[`apiKey_${provider}`];
     if (savedKey) {
@@ -77,6 +83,12 @@ document.addEventListener('DOMContentLoaded', async function() {
   loadApiKeyForProvider();
 
   llmProviderSelect.addEventListener('change', loadApiKeyForProvider);
+
+  function saveModelOptions() {
+    chrome.storage.local.set({ llmProvider: llmProviderSelect.value,
+      thinkingLevel: level.value, maxOutputTokens: Number(tokens.value) || 8192 });
+  }
+  for (const field of [llmProviderSelect, level, tokens]) field.addEventListener('change', saveModelOptions);
 
   // Save API key
   apiKeyInput.addEventListener('blur', async function() {
@@ -121,6 +133,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         data: {
           prompt,
           llmProvider,
+          thinkingLevel: level.value,
+          maxOutputTokens: Number(tokens.value) || 8192,
           apiKey,
           apiUrl
         }
